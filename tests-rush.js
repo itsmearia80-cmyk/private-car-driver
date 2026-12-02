@@ -1,0 +1,24 @@
+// Tes jam sibuk (aturan jam/hari + harga): node tests-rush.js
+const fs = require("fs");
+const { RUSH, RushHour: R } = require("./js/rush-hour.js");
+global.CONFIG = new Function(fs.readFileSync("js/config.js", "utf8") + "; return CONFIG;")();
+const P = require("./js/services/pricingService.js");
+const t = (n, a, e) => { const ok = JSON.stringify(a) === JSON.stringify(e); console.log((ok ? "PASS " : "FAIL ") + n, ok ? "" : `(got ${JSON.stringify(a)}, want ${JSON.stringify(e)})`); if (!ok) process.exitCode = 1; };
+const MON = "2026-11-16", FRI = "2026-11-20", SAT = "2026-11-21", SUN = "2026-11-22";
+t("config: +20%, Mon-Fri, 07:00-09:00 and 16:00-19:00", [RUSH.surchargePercent, RUSH.days, RUSH.windows], [20, [1, 2, 3, 4, 5], [["07:00", "09:00"], ["16:00", "19:00"]]]);
+t("06:59 is not rush, 07:00 is (start included)", [R.percentFor(MON, "06:59"), R.percentFor(MON, "07:00")], [0, 20]);
+t("08:59 is rush, 09:00 is not (end excluded)", [R.percentFor(MON, "08:59"), R.percentFor(MON, "09:00")], [20, 0]);
+t("15:59 is not rush, 16:00 is", [R.percentFor(MON, "15:59"), R.percentFor(MON, "16:00")], [0, 20]);
+t("18:59 is rush, 19:00 is not", [R.percentFor(MON, "18:59"), R.percentFor(MON, "19:00")], [20, 0]);
+t("midday and late evening are not rush", [R.percentFor(MON, "12:00"), R.percentFor(MON, "22:30")], [0, 0]);
+t("Friday is rush, Saturday and Sunday are not", [R.percentFor(FRI, "08:00"), R.percentFor(SAT, "08:00"), R.percentFor(SUN, "17:00")], [20, 0, 0]);
+t("empty date or time is not rush", [R.percentFor("", "08:00"), R.percentFor(MON, "")], [0, 0]);
+t("label and rule text", [R.label(), R.ruleText()], ["Rush hour rate (+20% per km)", "Mon–Fri, 07:00–09:00 and 16:00–19:00"]);
+const F = (o) => P.calculateFare(Object.assign({ waitingHours: 0, tripType: "one-way" }, o));
+t("10 km one way: base 50.000 + rush 10.000 = 60.000 (rate Rp6.000/km)", [F({ distanceKm: 10, rushPercent: 20 }).distanceCost, F({ distanceKm: 10, rushPercent: 20 }).rushSurcharge, F({ distanceKm: 10, rushPercent: 20 }).estimatedTotal, F({ distanceKm: 10, rushPercent: 20 }).ratePerKm], [50000, 10000, 60000, 6000]);
+t("no rush: unchanged (50.000, no surcharge)", [F({ distanceKm: 10 }).estimatedTotal, F({ distanceKm: 10 }).rushSurcharge], [50000, 0]);
+t("round trip 10 km: 20 km -> base 100.000 + 20.000", [F({ distanceKm: 10, tripType: "round-trip", rushPercent: 20 }).rushSurcharge, F({ distanceKm: 10, tripType: "round-trip", rushPercent: 20 }).estimatedTotal], [20000, 120000]);
+t("2 destinations: 12 + 6 km = 18 km -> base 90.000 + 18.000", [F({ distanceKm: 12, returnKm: 6, tripType: "round-trip", rushPercent: 20 }).rushSurcharge, F({ distanceKm: 12, returnKm: 6, tripType: "round-trip", rushPercent: 20 }).estimatedTotal], [18000, 108000]);
+t("rounded distance first: 20.367 km -> 20.4 km, surcharge 20.4 x 1.000 = 20.400", [F({ distanceKm: 20.367, rushPercent: 20 }).rushSurcharge, F({ distanceKm: 20.367, rushPercent: 20 }).estimatedTotal], [20400, 122400]);
+t("waiting time is not increased by rush (1 hour = +20.000 only)", F({ distanceKm: 10, waitingHours: 1, rushPercent: 20 }).estimatedTotal, 80000);
+t("on-screen km x effective rate = total distance cost", (() => { const f = F({ distanceKm: 20.367, rushPercent: 20 }); return Math.round(20.4 * f.ratePerKm) === f.distanceCost + f.rushSurcharge; })(), true);

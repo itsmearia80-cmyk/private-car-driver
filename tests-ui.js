@@ -29,7 +29,7 @@ const msgOf = (w) => decodeURIComponent((w.__o[0] || "").split("text=")[1] || ""
   const stub = async (u) => u.includes("photon") ? js({ features: [feat("Petogogan", 106.80, -6.24), feat("Petogogan Raya", 106.81, -6.25)] }) : u.includes("nominatim") ? js([{ lat: "-6.2", lon: "106.8" }]) : js({ code: "Ok", routes: [{ distance: 10000, duration: 1500 }] });
   w = await load(dir, "book.html", stub); d = w.document; $ = (i) => d.getElementById(i); w.eval("CONFIG.routing.osrm.minGapMs = 0");
   ok("book: no service select, trip type present", !$("service") && d.querySelectorAll('input[name=tripType]').length === 2);
-  const fill = () => { $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "08:00"; $("pickup").value = "Petogogan, Jakarta Selatan"; $("destination").value = "Bekasi"; $("passengers").value = "2"; $("waiting").value = "1"; };
+  const fill = () => { $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "12:00"; $("pickup").value = "Petogogan, Jakarta Selatan"; $("destination").value = "Bekasi"; $("passengers").value = "2"; $("waiting").value = "1"; };
   fill(); $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
   for (let i = 0; i < 40 && $("result").hidden; i++) await wait(50);
   ok("book: 10 km one way + 1h wait = Rp70.000", !$("result").hidden && /Rp70\.000/.test($("estimate").textContent));
@@ -45,7 +45,7 @@ const msgOf = (w) => decodeURIComponent((w.__o[0] || "").split("text=")[1] || ""
   ok("ride: 2nd destination hidden at start, add button shown", $("stop2").hidden && !$("addStop").hidden && $("lbl-dest").textContent === "Destination *");
   $("addStop").click();
   ok("ride: add -> 2nd destination visible, label becomes Destination 1", !$("stop2").hidden && $("addStop").hidden && $("lbl-dest").textContent === "Destination 1 *");
-  $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "08:00"; $("pickup").value = "Petogogan"; $("destination").value = "Bekasi";
+  $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "12:00"; $("pickup").value = "Petogogan"; $("destination").value = "Bekasi";
   $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
   ok("ride: empty 2nd destination is rejected", $("result").hidden && /second destination/.test($("e-destination2").textContent));
   $("destination2").value = "bekasi"; $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
@@ -71,7 +71,7 @@ const msgOf = (w) => decodeURIComponent((w.__o[0] || "").split("text=")[1] || ""
   type($("destination"), "Petogogan Ra"); await wait(700);
   for (const k of ["ArrowDown", "ArrowDown", "Enter"]) $("destination").dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
   ok("autocomplete: keyboard selection", /Petogogan Raya/.test($("destination").value));
-  $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "08:00";
+  $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "12:00";
   const calls = []; w.fetch = async (u) => { calls.push(u); return stub(u); };
   $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true })); for (let i = 0; i < 40 && $("result").hidden; i++) await wait(50);
   ok("autocomplete: route uses selected coordinates, 10 km = Rp50.000", /Rp50\.000/.test($("estimate").textContent) && calls.some((u) => u.includes("106.8,-6.24;106.81,-6.25")) && calls.every((u) => !u.includes("nominatim")));
@@ -80,7 +80,7 @@ const msgOf = (w) => decodeURIComponent((w.__o[0] || "").split("text=")[1] || ""
   w.close();
   // BOOK: routing gagal
   w = await load(dir, "book.html", async () => js({}, 500)); d = w.document; $ = (i) => d.getElementById(i); w.eval("CONFIG.routing.osrm.minGapMs = 0");
-  $("name").value = "A"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "08:00"; $("pickup").value = "x"; $("destination").value = "y";
+  $("name").value = "A"; $("whatsapp").value = "08123456789"; $("date").value = "2099-01-01"; $("time").value = "12:00"; $("pickup").value = "x"; $("destination").value = "y";
   $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true })); for (let i = 0; i < 40 && $("result").hidden; i++) await wait(50);
   ok("book: routing failure -> no fare, English message", /To be confirmed/.test($("estimate").textContent) && /calculate the route/.test($("routeNote").textContent));
   w.close();
@@ -153,6 +153,23 @@ const msgOf = (w) => decodeURIComponent((w.__o[0] || "").split("text=")[1] || ""
   d.querySelectorAll("#routeCards .rt")[1].querySelector("button").click(); $("cm-name").value = "Sari"; $("cm-whatsapp").value = "08129876543";
   $("cmForm").dispatchEvent(new w.Event("submit", { cancelable: true })); const im = msgOf(w);
   ok("commuter (interest mode): date optional, interest wording, no price promise", /opening soon/.test($("cmNote").textContent) && /REGISTER INTEREST/.test($("cm-send").textContent) && /tertarik dengan PRIVARO COMMUTER/.test(im) && /Rute: Evening Commuter/.test(im) && !/Tarif:/.test(im));
+  w.close();
+  // RIDE: jam sibuk
+  w = await load(dir, "book.html", stub); d = w.document; $ = (i) => d.getElementById(i); w.eval("CONFIG.routing.osrm.minGapMs = 0");
+  const fillRide = (date, time) => { $("name").value = "Budi"; $("whatsapp").value = "08123456789"; $("date").value = date; $("time").value = time; $("pickup").value = "Petogogan"; $("destination").value = "Bekasi"; $("waiting").value = "1"; $("bookingForm").dispatchEvent(new w.Event("input", { bubbles: true })); };
+  fillRide(nextDay(4), "12:00");
+  ok("rush: normal hours -> hint shows the rule, not highlighted", /Rush hour rate: \+20% per km for pickups on Mon–Fri, 07:00–09:00 and 16:00–19:00/.test($("rushHint").textContent) && !$("rushHint").classList.contains("on"));
+  $("time").value = "08:00"; $("bookingForm").dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok("rush: 08:00 on a Thursday -> hint is highlighted before estimating", $("rushHint").classList.contains("on") && /applies to this pickup time: \+20% per km/.test($("rushHint").textContent));
+  $("bookingForm").dispatchEvent(new w.Event("submit", { cancelable: true })); for (let i = 0; i < 40 && $("result").hidden; i++) await wait(50);
+  ok("rush: 10 km at 08:00 = 50.000 + rush 10.000 + waiting 20.000 = Rp80.000", /Rush hour rate \(\+20% per km\)/.test($("estimate").textContent) && /Rp10\.000/.test($("estimate").textContent) && /Rp80\.000/.test($("estimate").textContent));
+  $("sendBtn").click(); ok("rush: WhatsApp message lists the rush hour surcharge", /Tambahan Jam Sibuk \(\+20% per km\): Rp10\.000/.test(msgOf(w)) && /Rp80\.000/.test(msgOf(w)));
+  $("time").value = "09:00"; $("bookingForm").dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok("rush: changing the time to 09:00 recalculates instantly (Rp70.000, no rush row)", /Rp70\.000/.test($("estimate").textContent) && !/Rush hour rate \(/.test($("estimate").textContent) && !$("rushHint").classList.contains("on"));
+  $("time").value = "17:00"; d.querySelector('input[value="round-trip"]').checked = true; $("bookingForm").dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok("rush: round trip at 17:00 applies to both legs (20 km: 100.000 + 20.000 + waiting 20.000 = Rp140.000)", /Rp140\.000/.test($("estimate").textContent));
+  $("date").value = nextDay(6); $("bookingForm").dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok("rush: Saturday at 17:00 has no rush rate (Rp120.000)", /Rp120\.000/.test($("estimate").textContent) && !/Rush hour rate \(/.test($("estimate").textContent));
   w.close();
   // PACKAGE
   w = await load(dir, "package.html"); d = w.document; $ = (i) => d.getElementById(i);
