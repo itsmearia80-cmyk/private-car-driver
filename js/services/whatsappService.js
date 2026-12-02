@@ -12,6 +12,7 @@ const WhatsAppService = (() => {
       `Jam: ${s.time}`, `Trip: ${s.tripType === "round-trip" ? "Round Trip" : "One Way"}`,
       ...pin("Pickup", s.pickup, s.pickupSel), ...pin(s.destination2 ? "Destination 1" : "Destination", s.destination, s.destSel), ...(s.destination2 ? pin("Destination 2", s.destination2, s.dest2Sel) : []), `Jumlah Penumpang: ${s.passengers}`,
       `Jarak Estimasi: ${route ? fmtKm(route.distanceKm) + " km (satu arah)" + (s.destination2 && s.tripType === "round-trip" && route.returnKm != null ? " + kembali " + fmtKm(route.returnKm) + " km" : "") : na}`,
+      ...(fare && fare.rushSurcharge > 0 ? [`Tambahan Jam Sibuk (+${fare.rushPercent}% per km): ${PricingService.formatRupiah(fare.rushSurcharge)}`] : []),
       `Waiting: ${wait}`, `Estimasi Tarif: ${fare ? PricingService.formatRupiah(fare.estimatedTotal) : na}`,
       "Tol/Parkir: tidak termasuk estimasi",
       `Dihitung dengan: ${route ? PROVIDER[route.provider] || route.provider : "-"}`];

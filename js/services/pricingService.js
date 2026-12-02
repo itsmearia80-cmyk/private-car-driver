@@ -8,11 +8,16 @@ const PricingService = (() => {
   const calculateWaitingCost = (h) =>
     h <= 0 ? 0 : CONFIG.pricing.firstWaitingHour + (h - 1) * CONFIG.pricing.additionalWaitingHour;
   const calculateTotalFare = (distanceCost, waitingCost) => distanceCost + waitingCost;
-  function calculateFare({ distanceKm, returnKm, tripType, waitingHours }) {
-    const distanceCost = calculateDistanceCost(distanceKm, tripType, returnKm);
+  // rushPercent opsional (tarif jam sibuk): menambah persen pada TARIF PER KM (bukan pada waktu tunggu).
+  // Tarif efektif dibulatkan ke rupiah penuh, jadi jarak di layar x tarif efektif = biaya jarak total.
+  function calculateFare({ distanceKm, returnKm, tripType, waitingHours, rushPercent }) {
+    const pct = rushPercent > 0 ? rushPercent : 0, billable = billableDistance(distanceKm, tripType, returnKm);
+    const distanceCost = Math.round(billable * CONFIG.pricing.pricePerKm);
+    const ratePerKm = pct ? Math.round(CONFIG.pricing.pricePerKm * (1 + pct / 100)) : CONFIG.pricing.pricePerKm;
+    const rushSurcharge = pct ? Math.round(billable * ratePerKm) - distanceCost : 0;
     const waitingCost = calculateWaitingCost(waitingHours);
-    return { distanceKm, billableDistanceKm: billableDistance(distanceKm, tripType, returnKm), distanceCost, waitingCost,
-      estimatedTotal: calculateTotalFare(distanceCost, waitingCost) };
+    return { distanceKm, billableDistanceKm: billable, distanceCost, rushPercent: pct, ratePerKm, rushSurcharge, waitingCost,
+      estimatedTotal: calculateTotalFare(distanceCost + rushSurcharge, waitingCost) };
   }
   const formatRupiah = (n) =>
     new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 })
