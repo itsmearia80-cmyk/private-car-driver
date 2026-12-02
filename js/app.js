@@ -24,7 +24,7 @@
   });
   const idOf = (sel) => (sel ? sel.placeId || sel.id || "" : "");
   const keyOf = (s) => (s.pickup + "|" + idOf(s.pickupSel) + "|" + s.destination + "|" + idOf(s.destSel) + "|" + s.destination2 + "|" + idOf(s.dest2Sel)).toLowerCase();
-  const fareOf = (s) => route ? PricingService.calculateFare({ distanceKm: route.distanceKm, returnKm: s.destination2 && route.returnKm != null ? route.returnKm : undefined, tripType: s.tripType, waitingHours: s.waitingHours }) : null;
+  const fareOf = (s) => route ? PricingService.calculateFare({ distanceKm: route.distanceKm, returnKm: s.destination2 && route.returnKm != null ? route.returnKm : undefined, tripType: s.tripType, waitingHours: s.waitingHours, rushPercent: RushHour.percentFor(s.date, s.time) }) : null;
 
   function showErrors(errs) {
     FIELDS.forEach((f) => { $("e-" + f).textContent = errs[f] || ""; $(f).setAttribute("aria-invalid", errs[f] ? "true" : "false"); });
@@ -49,7 +49,8 @@
     est.append(row("Distance", route ? WhatsAppService.fmtKm(route.distanceKm) + " km one way" + (s.destination2 ? " (2 destinations)" : "") : tbc),
       row("Trip", s.tripType === "round-trip" ? "Round Trip" : "One Way"),
       ...(route && s.destination2 && s.tripType === "round-trip" && route.returnKm != null ? [row("Return to pickup", WhatsAppService.fmtKm(route.returnKm) + " km")] : []),
-      row("Distance Cost", fare ? rp(fare.distanceCost) : tbc), row("Waiting", wait + (fare && s.waitingHours ? " (" + rp(fare.waitingCost) + ")" : "")),
+      row("Distance Cost", fare ? rp(fare.distanceCost) : tbc),
+      ...(fare && fare.rushSurcharge > 0 ? [row(RushHour.label(), rp(fare.rushSurcharge))] : []), row("Waiting", wait + (fare && s.waitingHours ? " (" + rp(fare.waitingCost) + ")" : "")),
       row("Estimated Total", fare ? rp(fare.estimatedTotal) : tbc, "total"), row("Toll & Parking", "Not included"));
     const n = $("routeNote");
     n.textContent = !route ? (failMsg || MSG_FAIL) : route.distanceKm > CONFIG.routing.longTripKm ? "Long-distance trip. Final fare must be confirmed by driver." : "";
@@ -103,6 +104,12 @@
     form.dispatchEvent(new Event("input", { bubbles: true })); if (on) $("destination2").focus(); else $("addStop").focus();
   };
   $("addStop").addEventListener("click", () => setStop(true)); $("removeStop").addEventListener("click", () => setStop(false));
+  const updateRush = () => { // pemberitahuan jam sibuk muncul sebelum pelanggan menekan GET ESTIMATE
+    const pct = RushHour.percentFor($("date").value, $("time").value), h = $("rushHint");
+    h.classList.toggle("on", pct > 0);
+    h.textContent = pct > 0 ? `Rush hour rate applies to this pickup time: +${pct}% per km.` : `Rush hour rate: +${RUSH.surchargePercent}% per km for pickups on ${RushHour.ruleText()}.`;
+  };
+  form.addEventListener("input", updateRush); updateRush();
   $("waitHint").textContent = `Waiting: first hour ${rp(CONFIG.pricing.firstWaitingHour)}, each additional hour ${rp(CONFIG.pricing.additionalWaitingHour)}.`;
   $("date").min = Validation.todayISO(); $("passengers").max = CONFIG.booking.maxPassengers; $("notes").maxLength = CONFIG.booking.maxNotesLength;
 })();
